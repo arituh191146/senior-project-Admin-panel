@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  name         String?
+  phone        String   @default("")
+  status       String   @default("active")
+  trips        Int      @default(0)
+  address      String?
+  role         String   @default("user")
+  passwordHash String?
+  createdAt    DateTime @default(now())
+}
+
+model Rider {
+  id        Int      @id @default(autoincrement())
+  name      String
+  phone     String
+  email     String?  @unique
+  status    String   @default("active")
+  address   String?
+  createdAt DateTime @default(now())
+  trips     Trip[]
+}
+
+model Driver {
+  id          Int      @id @default(autoincrement())
+  name        String
+  email       String?  @unique
+  phone       String
+  vehicle     String
+  license     String
+  status      String   @default("active")
+  verified    Boolean  @default(false)
+  locationLat Float?
+  locationLng Float?
+  currentTrip String?
+  createdAt   DateTime @default(now())
+  trips       Trip[]
+}
+
+model Trip {
+  id          Int       @id @default(autoincrement())
+  riderId     Int?
+  driverId    Int?
+  rider       Rider?    @relation(fields: [riderId], references: [id])
+  driver      Driver?   @relation(fields: [driverId], references: [id])
+  fromAddress String
+  toAddress   String
+  status      String    @default("requested")
+  amountCents Int?      @default(0)
+  startTime   DateTime?
+  endTime     DateTime?
+  createdAt   DateTime  @default(now())
+  payments    Payment[]
+
+  @@index([riderId])
+  @@index([driverId])
+}
+
+model Payment {
+  id          Int      @id @default(autoincrement())
+  tripId      Int?
+  trip        Trip?    @relation(fields: [tripId], references: [id])
+  payerName   String
+  amountCents Int      @default(0)
+  method      String
+  status      String   @default("success")
+  reference   String?
+  proofUrl    String?
+  createdAt   DateTime @default(now())
+
+  @@index([tripId])
+}
+
+// Reporting models
+model Report {
+  id          Int       @id @default(autoincrement())
+  type        String
+  periodStart DateTime?
+  periodEnd   DateTime?
+  filters     Json?
+  createdAt   DateTime  @default(now())
+  items       ReportItem[]
+
+  @@index([type, createdAt])
+}
+
+model ReportItem {
+  id             Int      @id @default(autoincrement())
+  reportId       Int
+  report         Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  tripId         Int?
+  riderName      String?
+  driverName     String?
+  status         String?
+  amountCents    Int?
+  paymentMethod  String?
+  paymentStatus  String?
+  createdAt      DateTime @default(now())
+
+  @@index([reportId])
+}
+

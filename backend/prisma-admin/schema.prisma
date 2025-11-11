@@ -1,0 +1,25 @@
+// Admin database schema (separate DB)
+// Run migrations with: npx prisma migrate dev --schema ./prisma-admin/schema.prisma --name init_admin
+// Generate client with: npx prisma generate --schema ./prisma-admin/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/@prisma-admin/client"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("ADMIN_DATABASE_URL")
+}
+
+model Admin {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  name         String?
+  phone        String?
+  status       String   @default("active")
+  address      String?
+  role         String   @default("admin")
+  passwordHash String?
+  createdAt    DateTime @default(now())
+}
